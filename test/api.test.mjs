@@ -91,6 +91,17 @@ test('a duplicate username returns 409 without echoing database internals', asyn
   assert.doesNotMatch(res.text, /E11000|keyPattern|keyValue|index/);
 });
 
+test('the same email in another letter case is a duplicate, and is stored lower-case', async () => {
+  const res1 = await api.request('POST', '/api/users', { username: 'ann', email: ' Ann@Example.com ' });
+  assert.equal(res1.status, 200, res1.text);
+  assert.equal(res1.json.email, 'ann@example.com');
+  const res2 = await api.request('POST', '/api/users', { username: 'ann2', email: 'ann@example.com' });
+  assert.equal(res2.status, 409, res2.text);
+  const res3 = await api.request('PUT', `/api/users/${res1.json._id}`, { email: 'NEW@Example.com' });
+  assert.equal(res3.status, 200, res3.text);
+  assert.equal(res3.json.email, 'new@example.com');
+});
+
 test('malformed JSON returns a JSON 400, not an HTML stack trace', async () => {
   const res = await api.request('POST', '/api/users', undefined, '{"username": ');
   assert.equal(res.status, 400);
