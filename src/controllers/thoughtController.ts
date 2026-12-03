@@ -1,13 +1,18 @@
 // controllers/thoughtController.ts
 import { Request, Response } from 'express';
 import { Thought, User } from '../models/index.js'; // Adjust the import path as necessary
+import { isObjectIdString, pickFields, sendError } from '../utils/errors.js';
 
-export const getThoughts = async (req: Request, res: Response): Promise<void> => {
+// Only these fields can be set from a request body (reactions change through their own routes).
+const THOUGHT_FIELDS = ['thoughtText', 'username'] as const;
+const REACTION_FIELDS = ['reactionBody', 'username'] as const;
+
+export const getThoughts = async (_req: Request, res: Response): Promise<void> => {
   try {
     const thoughts = await Thought.find();
     res.json(thoughts);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
@@ -20,38 +25,54 @@ export const getThoughtById = async (req: Request, res: Response): Promise<void>
     }
     res.json(thought);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
 export const createThought = async (req: Request, res: Response): Promise<void> => {
   try {
-    const thought = await Thought.create(req.body);
+    // Check the owner first so a bad userId can't leave an orphan thought behind,
+    // and only accept a plain ID string (an object like { $ne: null } would match any user).
+    const userId = req.body?.userId;
+    if (!isObjectIdString(userId)) {
+      res.status(400).json({ message: 'A valid userId is required' });
+      return;
+    }
+    if (!(await User.exists({ _id: userId }))) {
+      res.status(404).json({ message: 'No user with that ID' });
+      return;
+    }
+
+    const thought = await Thought.create(pickFields(req.body, THOUGHT_FIELDS));
     // Push the created thought's _id to the associated user's thoughts array
     await User.findOneAndUpdate(
-      { _id: req.body.userId },
+      { _id: userId },
       { $push: { thoughts: thought._id } },
       { new: true }
     );
     res.json(thought);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
 export const updateThought = async (req: Request, res: Response): Promise<void> => {
   try {
-    const thought = await Thought.findOneAndUpdate({ _id: req.params.id }, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const thought = await Thought.findOneAndUpdate(
+      { _id: req.params.id },
+      { $set: pickFields(req.body, THOUGHT_FIELDS) },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
     if (!thought) {
       res.status(404).json({ message: 'No thought with that ID' });
       return;
     }
     res.json(thought);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
@@ -62,9 +83,11 @@ export const deleteThought = async (req: Request, res: Response): Promise<void> 
       res.status(404).json({ message: 'No thought with that ID' });
       return;
     }
+    // Remove the dangling reference from whichever user owned it
+    await User.updateMany({ thoughts: thought._id }, { $pull: { thoughts: thought._id } });
     res.json({ message: 'Thought successfully deleted!' });
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
@@ -72,7 +95,7 @@ export const addReaction = async (req: Request, res: Response): Promise<void> =>
   try {
     const thought = await Thought.findOneAndUpdate(
       { _id: req.params.thoughtId },
-      { $push: { reactions: req.body } },
+      { $push: { reactions: pickFields(req.body, REACTION_FIELDS) } },
       { new: true, runValidators: true }
     );
     if (!thought) {
@@ -81,14 +104,12 @@ export const addReaction = async (req: Request, res: Response): Promise<void> =>
     }
     res.json(thought);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
 
 export const removeReaction = async (req: Request, res: Response): Promise<void> => {
   try {
-    console.log("this is a delete reaction request");
-    // Expecting reactionId to come in the request body
     const thought = await Thought.findOneAndUpdate(
       { _id: req.params.thoughtId },
       { $pull: { reactions: { reactionId: req.params.reactionId } } },
@@ -100,6 +121,6 @@ export const removeReaction = async (req: Request, res: Response): Promise<void>
     }
     res.json(thought);
   } catch (err) {
-    res.status(500).json(err);
+    sendError(res, err);
   }
 };
