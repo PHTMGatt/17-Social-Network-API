@@ -1,15 +1,8 @@
 // server.ts
-import express from 'express';
-import routes from './routes/index.js';
+import app from './app.js';
 import mongoose from './config/connection.js';
 
-const app = express();
 const PORT = process.env.PORT || 3001;
-
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-
-app.use(routes);
 
 mongoose.connection.once('open', () => {
   app.listen(PORT, () => {
