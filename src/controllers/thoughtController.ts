@@ -45,11 +45,17 @@ export const createThought = async (req: Request, res: Response): Promise<void> 
 
     const thought = await Thought.create(pickFields(req.body, THOUGHT_FIELDS));
     // Push the created thought's _id to the associated user's thoughts array
-    await User.findOneAndUpdate(
+    const owner = await User.findOneAndUpdate(
       { _id: userId },
       { $push: { thoughts: thought._id } },
       { returnDocument: 'after' }
     );
+    // The user can be deleted between the check above and this line.
+    if (!owner) {
+      await Thought.deleteOne({ _id: thought._id });
+      res.status(404).json({ message: 'No user with that ID' });
+      return;
+    }
     res.json(thought);
   } catch (err) {
     sendError(res, err);

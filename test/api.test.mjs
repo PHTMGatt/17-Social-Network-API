@@ -121,6 +121,13 @@ test('creating a thought for a user that does not exist fails and creates nothin
   assert.equal(await Thought.countDocuments(), 0);
 });
 
+test('if the owner is deleted before the thought is linked, the request fails and leaves nothing', async (t) => {
+  t.mock.method(User, 'exists', async () => ({ _id: missingId })); // the check passed, then the user went
+  const res = await api.request('POST', '/api/thoughts', { thoughtText: 'Late', username: 'ghost', userId: missingId });
+  assert.equal(res.status, 404, res.text);
+  assert.equal(await Thought.countDocuments(), 0);
+});
+
 test('creating a thought without a userId fails and creates nothing', async () => {
   const res = await api.request('POST', '/api/thoughts', { thoughtText: 'Orphan', username: 'ghost' });
   assert.equal(res.status, 400, res.text);
