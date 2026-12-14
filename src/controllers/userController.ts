@@ -46,7 +46,7 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       { _id: req.params.id },
       { $set: pickFields(req.body, USER_FIELDS) },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true
       }
     );
@@ -96,7 +96,7 @@ export const addFriend = async (req: Request, res: Response): Promise<void> => {
     const user = await User.findOneAndUpdate(
       { _id: userId },
       { $addToSet: { friends: friendId } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!user) {
       res.status(404).json({ message: 'No user with that ID' });
@@ -113,7 +113,7 @@ export const removeFriend = async (req: Request, res: Response): Promise<void> =
     const user = await User.findOneAndUpdate(
       { _id: req.params.userId },
       { $pull: { friends: req.params.friendId } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!user) {
       res.status(404).json({ message: 'No user with that ID' });

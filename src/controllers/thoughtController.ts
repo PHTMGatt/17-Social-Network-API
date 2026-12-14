@@ -48,7 +48,7 @@ export const createThought = async (req: Request, res: Response): Promise<void> 
     await User.findOneAndUpdate(
       { _id: userId },
       { $push: { thoughts: thought._id } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     res.json(thought);
   } catch (err) {
@@ -62,7 +62,7 @@ export const updateThought = async (req: Request, res: Response): Promise<void> 
       { _id: req.params.id },
       { $set: pickFields(req.body, THOUGHT_FIELDS) },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true
       }
     );
@@ -96,7 +96,7 @@ export const addReaction = async (req: Request, res: Response): Promise<void> =>
     const thought = await Thought.findOneAndUpdate(
       { _id: req.params.thoughtId },
       { $push: { reactions: pickFields(req.body, REACTION_FIELDS) } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!thought) {
       res.status(404).json({ message: 'No thought with that ID' });
@@ -113,7 +113,7 @@ export const removeReaction = async (req: Request, res: Response): Promise<void>
     const thought = await Thought.findOneAndUpdate(
       { _id: req.params.thoughtId },
       { $pull: { reactions: { reactionId: req.params.reactionId } } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!thought) {
       res.status(404).json({ message: 'No thought with that ID' });

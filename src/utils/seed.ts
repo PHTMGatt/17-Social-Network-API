@@ -25,7 +25,7 @@ const seedData = async (): Promise<void> => {
     await User.findOneAndUpdate(
       { _id: alice._id },
       { $push: { thoughts: thought._id } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     console.log('Seed data created!');
