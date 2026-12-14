@@ -22,6 +22,10 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: [true, 'Email is required'],
       unique: true,
+      // Stored trimmed and lower-case, so "Ann@Example.com" and
+      // "ann@example.com" can't become two accounts.
+      trim: true,
+      lowercase: true,
       match: [/.+@.+\..+/, 'Must match a valid email address']
     },
     thoughts: [
