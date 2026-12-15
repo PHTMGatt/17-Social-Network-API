@@ -26,7 +26,7 @@ npm start        # compiles, then serves http://localhost:3001
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/socialNetworkDB` |
 | `PORT` | `3001` |
 
-`npm run seed` adds two users and one thought. **It empties the database first.**
+`npm run seed` adds two users and one thought. **It deletes every existing user and thought first.**
 
 ## Endpoints
 
@@ -51,7 +51,7 @@ curl -X POST http://localhost:3001/api/thoughts \
   -d '{"thoughtText":"Hello from Alice!","username":"alice","userId":"<alice _id>"}'
 ```
 
-`GET /api/users/:id` fills in the user's thoughts and friends (ids and `__v` left out here):
+`GET /api/users/:id` fills in the user's thoughts and friends (ids, `__v` and the friend's own `thoughts` and `friends` lists left out here):
 
 ```json
 {
@@ -62,7 +62,7 @@ curl -X POST http://localhost:3001/api/thoughts \
       "thoughtText": "Hello from Alice!",
       "username": "alice",
       "createdAt": "12/13/2026, 10:12:40 PM",
-      "reactions": [{ "reactionBody": "Nice one", "username": "bob" }],
+      "reactions": [{ "reactionBody": "Nice one", "username": "bob", "createdAt": "12/13/2026, 10:15:02 PM" }],
       "reactionCount": 1
     }
   ],
@@ -95,7 +95,7 @@ There is **no login or permission check**: anyone who can reach the API can chan
 npm test
 ```
 
-The tests start the real app against an in-memory MongoDB, so they never touch your database (the first run downloads a MongoDB binary). GitHub Actions runs them on every pull request.
+The tests start the real app against an in-memory MongoDB, so they never touch your database (the first run downloads a MongoDB binary). GitHub Actions runs them on every push to `main` and on every pull request into it.
 
 ## What I learned
 
